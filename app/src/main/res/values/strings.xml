@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Poly Sabong</string>
+    <string name="game_subtitle">Kung-Fu Arena</string>
+    <string name="mode_ai">1P vs AI Bot</string>
+    <string name="mode_local">2P Local Duel</string>
+    <string name="mode_online">Online PvP</string>
+    <string name="coop_title">Rooster Coop</string>
+    <string name="playroom_hint">Get a free Game ID at dev.joinplayroom.com to configure your Playroom lobby.</string>
+</resources>

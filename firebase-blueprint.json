@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Per-user cloud save for Poly Sabong progress, coins, unlocked breeds, star upgrades, pity counter, and PvP stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "coins": { "type": "integer" },
+        "unlockedBreedIds": { "type": "array" },
+        "breedStars": { "type": "object" },
+        "selectedP1BreedId": { "type": "string" },
+        "selectedP2BreedId": { "type": "string" },
+        "selectedArenaId": { "type": "string" },
+        "totalWins": { "type": "integer" },
+        "onlineWins": { "type": "integer" },
+        "onlineLosses": { "type": "integer" },
+        "eggsHatched": { "type": "integer" },
+        "eggPityCount": { "type": "integer" },
+        "playroomGameId": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "coins",
+        "unlockedBreedIds",
+        "selectedP1BreedId",
+        "selectedP2BreedId",
+        "totalWins",
+        "eggsHatched",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public cloud leaderboard entry ranked by trophies.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "trophies": { "type": "integer" },
+        "onlineWins": { "type": "integer" },
+        "totalWins": { "type": "integer" },
+        "favoriteBreedId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "trophies",
+        "onlineWins",
+        "totalWins",
+        "favoriteBreedId",
+        "updatedAt"
+      ]
+    },
+    "PvpRoom": {
+      "title": "PvpRoom",
+      "description": "Real-time 1v1 PvP room keyed by a 4-letter room code.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "hostName": { "type": "string" },
+        "hostBreedId": { "type": "string" },
+        "guestUid": { "type": "string" },
+        "guestName": { "type": "string" },
+        "guestBreedId": { "type": "string" },
+        "arenaId": { "type": "string" },
+        "status": { "type": "string" },
+        "winnerUid": { "type": "string" },
+        "hostState": { "type": "object" },
+        "guestState": { "type": "object" },
+        "hostEvent": { "type": "object" },
+        "guestEvent": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode",
+        "hostUid",
+        "hostName",
+        "hostBreedId",
+        "guestUid",
+        "guestName",
+        "guestBreedId",
+        "arenaId",
+        "status",
+        "winnerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Authenticated user's private Poly Sabong save profile."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global Poly Sabong Trophy Leaderboard."
+    },
+    "/rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/PvpRoom" },
+      "description": "Real-time 1v1 Firestore PvP rooms keyed by 4-letter code."
+    }
+  }
+}

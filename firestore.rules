@@ -1,0 +1,217 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.matches('^[A-Z]{4}$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.unlockedBreedIds is list &&
+             data.unlockedBreedIds.size() >= 1 &&
+             data.unlockedBreedIds.size() <= 32 &&
+             data.unlockedBreedIds[0] is string &&
+             data.selectedP1BreedId is string &&
+             data.selectedP1BreedId.size() >= 1 && data.selectedP1BreedId.size() <= 40 &&
+             data.selectedP2BreedId is string &&
+             data.selectedP2BreedId.size() >= 1 && data.selectedP2BreedId.size() <= 40 &&
+             data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000 &&
+             data.eggsHatched is int && data.eggsHatched >= 0 && data.eggsHatched <= 1000000 &&
+             (!('breedStars' in data) || (data.breedStars is map && data.breedStars.size() <= 32)) &&
+             (!('selectedArenaId' in data) || (data.selectedArenaId is string && data.selectedArenaId in ['sunset', 'bamboo', 'cyber'])) &&
+             (!('onlineWins' in data) || (data.onlineWins is int && data.onlineWins >= 0 && data.onlineWins <= 1000000)) &&
+             (!('onlineLosses' in data) || (data.onlineLosses is int && data.onlineLosses >= 0 && data.onlineLosses <= 1000000)) &&
+             (!('eggPityCount' in data) || (data.eggPityCount is int && data.eggPityCount >= 0 && data.eggPityCount <= 50)) &&
+             (!('playroomGameId' in data) || (data.playroomGameId is string && data.playroomGameId.size() <= 120)) &&
+             (!('roomCode' in data) || (data.roomCode is string && data.roomCode.size() <= 8));
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'coins', 'unlockedBreedIds',
+                         'selectedP1BreedId', 'selectedP2BreedId',
+                         'totalWins', 'eggsHatched', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'coins', 'unlockedBreedIds',
+                         'breedStars', 'selectedP1BreedId', 'selectedP2BreedId',
+                         'selectedArenaId', 'totalWins', 'onlineWins', 'onlineLosses',
+                         'eggsHatched', 'eggPityCount', 'playroomGameId', 'roomCode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'coins', 'unlockedBreedIds', 'breedStars',
+                         'selectedP1BreedId', 'selectedP2BreedId', 'selectedArenaId',
+                         'totalWins', 'onlineWins', 'onlineLosses',
+                         'eggsHatched', 'eggPityCount', 'playroomGameId', 'roomCode',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.trophies is int && data.trophies >= 0 && data.trophies <= 10000000 &&
+             data.onlineWins is int && data.onlineWins >= 0 && data.onlineWins <= 1000000 &&
+             data.totalWins is int && data.totalWins >= 0 && data.totalWins <= 1000000 &&
+             data.favoriteBreedId is string &&
+             data.favoriteBreedId.size() >= 1 && data.favoriteBreedId.size() <= 40 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /leaderboard/{userId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'trophies',
+                         'onlineWins', 'totalWins', 'favoriteBreedId', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'trophies',
+                         'onlineWins', 'totalWins', 'favoriteBreedId', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming(), userId);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'trophies', 'onlineWins', 'totalWins',
+                         'favoriteBreedId', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming(), userId);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isValidRoomShape(data, roomCode) {
+      return data.roomCode == roomCode &&
+             data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 60 &&
+             data.hostBreedId is string && data.hostBreedId.size() >= 1 && data.hostBreedId.size() <= 40 &&
+             data.guestUid is string && data.guestUid.size() <= 128 &&
+             data.guestName is string && data.guestName.size() <= 60 &&
+             data.guestBreedId is string && data.guestBreedId.size() <= 40 &&
+             data.arenaId is string && data.arenaId in ['sunset', 'bamboo', 'cyber'] &&
+             data.status is string && data.status in ['waiting', 'active', 'finished'] &&
+             data.winnerUid is string && data.winnerUid.size() <= 128 &&
+             (!('hostState' in data) || (data.hostState is map && data.hostState.size() <= 16)) &&
+             (!('guestState' in data) || (data.guestState is map && data.guestState.size() <= 16)) &&
+             (!('hostEvent' in data) || (data.hostEvent is map && data.hostEvent.size() <= 8)) &&
+             (!('guestEvent' in data) || (data.guestEvent is map && data.guestEvent.size() <= 8)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /rooms/{roomCode} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().guestUid == '' &&
+                       incoming().status == 'waiting' &&
+                       incoming().winnerUid == '' &&
+                       incoming().keys().hasAll([
+                         'roomCode', 'hostUid', 'hostName', 'hostBreedId',
+                         'guestUid', 'guestName', 'guestBreedId', 'arenaId',
+                         'status', 'winnerUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'roomCode', 'hostUid', 'hostName', 'hostBreedId',
+                         'guestUid', 'guestName', 'guestBreedId', 'arenaId',
+                         'status', 'winnerUid', 'hostState', 'guestState',
+                         'hostEvent', 'guestEvent', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidRoomShape(incoming(), roomCode);
+
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidRoomShape(incoming(), roomCode) &&
+                       (
+                         // Guest joining an open waiting room
+                         (existing().status == 'waiting' &&
+                          existing().guestUid == '' &&
+                          existing().hostUid != request.auth.uid &&
+                          incoming().guestUid == request.auth.uid &&
+                          incoming().status == 'active' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'guestUid', 'guestName', 'guestBreedId', 'status', 'guestState', 'updatedAt'
+                          ])) ||
+                         // Host updating match state or finishing
+                         (existing().hostUid == request.auth.uid &&
+                          incoming().guestUid == existing().guestUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'hostState', 'hostEvent', 'status', 'winnerUid', 'arenaId', 'hostBreedId', 'updatedAt'
+                          ])) ||
+                         // Guest updating match state or finishing
+                         (existing().guestUid == request.auth.uid &&
+                          incoming().guestUid == existing().guestUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'guestState', 'guestEvent', 'status', 'winnerUid', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       existing().hostUid == request.auth.uid;
+    }
+  }
+}

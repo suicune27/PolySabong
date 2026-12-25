@@ -1,0 +1,6 @@
+{
+  "name": "Poly Sabong",
+  "description": "Fast-paced low-poly 3D arcade rooster fighting arena with 4 unlockable breeds, AI bots, local 2P duel, and synthesized audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
